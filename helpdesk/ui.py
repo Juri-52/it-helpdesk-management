@@ -76,14 +76,14 @@ class StaffWindow:
         self.tickets: dict[str, Ticket] = {}
 
         window.title("ITサポート｜担当者")
-        window.geometry("1030x620")
-        window.minsize(800, 470)
+        window.geometry("1100x620")
+        window.minsize(850, 470)
         configure_styles(window)
 
         frame = ttk.Frame(window, padding=16)
         frame.pack(fill="both", expand=True)
-        frame.columnconfigure(0, weight=3, minsize=445)
-        frame.columnconfigure(1, weight=2, minsize=290)
+        frame.columnconfigure(0, weight=2, minsize=400)
+        frame.columnconfigure(1, weight=3, minsize=360)
         frame.rowconfigure(2, weight=1)
         ttk.Label(frame, text="問い合わせ管理", style="Heading.TLabel").grid(
             row=0, column=0, sticky="w"
@@ -117,12 +117,21 @@ class StaffWindow:
             self.table.heading(key, text=label)
             self.table.column(key, width=width, minwidth=width, stretch=key == "title")
         self.table.grid(row=0, column=0, sticky="nsew")
-        scrollbar = ttk.Scrollbar(panel, orient="vertical", command=self.table.yview)
-        scrollbar.grid(row=0, column=1, sticky="ns")
-        self.table.configure(yscrollcommand=scrollbar.set)
-        horizontal = ttk.Scrollbar(panel, orient="horizontal", command=self.table.xview)
-        horizontal.grid(row=1, column=0, sticky="ew")
-        self.table.configure(xscrollcommand=horizontal.set)
+        self.empty_state = ttk.Frame(panel)
+        self.empty_state.grid(row=0, column=0, sticky="nsew")
+        self.empty_state.columnconfigure(0, weight=1)
+        self.empty_state.rowconfigure(0, weight=1)
+        empty_message = ttk.Frame(self.empty_state)
+        empty_message.grid(row=0, column=0)
+        ttk.Label(empty_message, text="問い合わせは0件です。", style="Heading.TLabel").pack(pady=(0, 8))
+        ttk.Label(empty_message, text="新規登録から問い合わせを追加してください。").pack(pady=(0, 12))
+        ttk.Button(empty_message, text="新規登録", command=self.open_intake).pack()
+        self.vertical_scrollbar = ttk.Scrollbar(panel, orient="vertical", command=self.table.yview)
+        self.vertical_scrollbar.grid(row=0, column=1, sticky="ns")
+        self.table.configure(yscrollcommand=self.vertical_scrollbar.set)
+        self.horizontal_scrollbar = ttk.Scrollbar(panel, orient="horizontal", command=self.table.xview)
+        self.horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
+        self.table.configure(xscrollcommand=self.horizontal_scrollbar.set)
         self.table.bind("<<TreeviewSelect>>", self.show_selection)
 
     def build_details(self, frame: ttk.Frame) -> None:
@@ -132,8 +141,9 @@ class StaffWindow:
         panel.rowconfigure(2, weight=1)
         self.detail_title = tk.StringVar()
         self.metadata = tk.StringVar()
-        ttk.Label(panel, textvariable=self.detail_title, wraplength=255).grid(
-            row=0, columnspan=2, sticky="w", pady=(0, 6)
+        self.detail_title_label = ttk.Label(panel, textvariable=self.detail_title)
+        self.detail_title_label.grid(
+            row=0, columnspan=2, sticky="ew", pady=(0, 6)
         )
         ttk.Label(panel, textvariable=self.metadata, justify="left").grid(
             row=1, columnspan=2, sticky="w", pady=(0, 8)
@@ -144,6 +154,7 @@ class StaffWindow:
         scrollbar = ttk.Scrollbar(panel, orient="vertical", command=self.detail_text.yview)
         scrollbar.grid(row=2, column=1, sticky="ns")
         self.detail_text.configure(yscrollcommand=scrollbar.set)
+        panel.bind("<Configure>", self.update_detail_title_wraplength)
 
         controls = ttk.Frame(panel)
         controls.grid(row=3, columnspan=2, sticky="ew", pady=(12, 4))
@@ -151,6 +162,10 @@ class StaffWindow:
         self.status_choice.pack(side="left")
         self.status_button = ttk.Button(controls, text="状態を保存", command=self.save_status)
         self.status_button.pack(side="left", padx=(6, 0))
+
+    def update_detail_title_wraplength(self, event: tk.Event) -> None:
+        available_width = max(200, event.width - 32)
+        self.detail_title_label.configure(wraplength=available_width)
 
     def open_intake(self) -> None:
         dialog = tk.Toplevel(self.window)
@@ -181,10 +196,19 @@ class StaffWindow:
         self.summary.set(f"全 {len(tickets)} 件　｜　{breakdown}")
 
         if self.tickets:
+            self.empty_state.grid_remove()
+            self.table.grid(row=0, column=0, sticky="nsew")
+            self.vertical_scrollbar.grid(row=0, column=1, sticky="ns")
+            self.horizontal_scrollbar.grid(row=1, column=0, sticky="ew")
             key = previous[0] if previous and previous[0] in self.tickets else next(iter(self.tickets))
             self.table.selection_set(key)
             self.table.focus(key)
             self.table.see(key)
+        else:
+            self.table.grid_remove()
+            self.vertical_scrollbar.grid_remove()
+            self.horizontal_scrollbar.grid_remove()
+            self.empty_state.grid(row=0, column=0, sticky="nsew")
         self.show_selection()
 
     def selected_ticket(self) -> Ticket | None:
