@@ -40,7 +40,16 @@ def read_handover(database: Path) -> dict:
     }
 
 
-def build_memo(demo_database: Path, empty_database: Path) -> str:
+def format_ticket_list(rows: list[tuple]) -> str:
+    if not rows:
+        return "- 該当する問い合わせはありません。"
+    return "\n".join(
+        f"- 受付番号{ticket_id} / {title} / 登録日 {created_at}"
+        for ticket_id, title, created_at in rows
+    )
+
+
+def build_memo(demo_database: Path, empty_database: Path, template: Path | None = None) -> str:
     demo = read_handover(demo_database)
     empty = read_handover(empty_database)
 
@@ -76,7 +85,25 @@ def build_memo(demo_database: Path, empty_database: Path) -> str:
     if sum(empty["counts"].values()) == 0:
         lines.append("- 引き継ぎ対象の問い合わせはありません。")
 
-    memo = "\n".join(lines).rstrip() + "\n"
+    fallback_memo = "\n".join(lines).rstrip() + "\n"
+
+    memo = fallback_memo
+    if template is not None and template.exists():
+        memo = template.read_text(encoding="utf-8")
+        replacements = {
+            "{{デモDBパス}}": str(demo_database),
+            "{{未対応件数}}": str(demo["counts"]["未対応"]),
+            "{{対応中件数}}": str(demo["counts"]["対応中"]),
+            "{{引き継ぎ対象合計}}": str(sum(demo["counts"].values())),
+            "{{対応完了件数}}": str(demo["closed_count"]),
+            "{{未対応案件一覧}}": format_ticket_list(demo["oldest"]["未対応"]),
+            "{{対応中案件一覧}}": format_ticket_list(demo["oldest"]["対応中"]),
+            "{{空DBパス}}": str(empty_database),
+            "{{空DB未対応件数}}": str(empty["counts"]["未対応"]),
+            "{{空DB対応中件数}}": str(empty["counts"]["対応中"]),
+        }
+        for placeholder, value in replacements.items():
+            memo = memo.replace(placeholder, value)
 
     demo_ticket_ids = {
         row[0]
@@ -111,6 +138,11 @@ def main() -> None:
         type=Path,
         default=skill_directory / "handover" / "handover_memo.txt",
     )
+    parser.add_argument(
+        "--template",
+        type=Path,
+        default=skill_directory / "assets" / "handover-memo.txt",
+    )
     args = parser.parse_args()
 
     demo_database = args.demo_db if args.demo_db.is_absolute() else root / args.demo_db
@@ -121,7 +153,8 @@ def main() -> None:
     if not empty_database.exists():
         parser.error(f"空DBが見つかりません: {empty_database}")
 
-    memo = build_memo(demo_database, empty_database)
+    template = args.template if args.template.is_absolute() else root / args.template
+    memo = build_memo(demo_database, empty_database, template)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(memo, encoding="utf-8")
     print(f"引き継ぎ文書を作成しました: {args.output}")

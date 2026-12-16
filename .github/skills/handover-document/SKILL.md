@@ -8,4 +8,4 @@ description: 交代する担当者向けに引き継ぎ文書を作成
 2. SQLiteを読み取り専用で開くスクリプトを`handover-document/scripts/sqlite_reader.py`として作成して実行し（既存のスクリプトがあればそれを使用）、未対応と対応中の件数と、各状態で登録が古い案件の受付番号・件名・登録日を取得する。
 3. 取得した情報をもとに、引き継ぎ用の短い文書を作成する。件数と受付番号を確認し、対応完了の問い合わせが引き継ぎ対象に含まれていないことを確かめる。
 4. デモのDBと、配布アプリで初期化した空のDBの両方を試し、空の場合も現状が一目で分かる文章にする。
-5. 作成した引き継ぎ文書は`handover-document/handover`ディレクトリに`handover_memo.txt`として保存する。
+5. 作成した引き継ぎ文書は`handover-document/handover`ディレクトリに`handover_memo.txt`として保存する。`assets/handover_memo_template.txt`を参照して、件数や受付番号の表示形式を統一する。
