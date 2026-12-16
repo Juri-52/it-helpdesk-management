@@ -13,3 +13,4 @@ __pycache__/
 /output/
 .env
 .env.*
+reports/
