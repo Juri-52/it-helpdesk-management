@@ -1,7 +1,6 @@
 ITサポート 引き継ぎメモ
 
-確認日: 2026-12-16
-確認DB: data/helpdesk-demo.sqlite3
+確認DB: D:\Users\5251016\Desktop\test\it-helpdesk-management\data\helpdesk-demo.sqlite3
 
 現在の件数
 - 未対応: 10件
@@ -24,7 +23,7 @@ ITサポート 引き継ぎメモ
 - 受付番号25 / 表計算ソフトが起動しない / 登録日 2026-10-13
 
 空DBの確認
-確認DB: data/empty-ui-check.sqlite3
+確認DB: D:\Users\5251016\Desktop\test\it-helpdesk-management\data\empty-ui-check.sqlite3
 - 未対応: 0件
 - 対応中: 0件
 - 引き継ぎ対象の問い合わせはありません。
