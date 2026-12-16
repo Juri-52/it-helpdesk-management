@@ -53,6 +53,15 @@ def test_sql_like_title_is_stored_as_text(service):
     assert len(service.list_tickets()) == 1
 
 
+def test_title_at_maximum_length_is_persisted(service):
+    title = "件" * 80
+    ticket_id = service.create_ticket(title, "動作確認", "端末")
+
+    loaded = service.get_ticket(ticket_id)
+    assert loaded.title == title
+    assert len(loaded.title) == 80
+
+
 def test_status_and_closing_date_across_reopen(repository, service):
     ticket_id = service.create_ticket("相談", "動作確認", "端末")
     service.change_status(service.get_ticket(ticket_id), IN_PROGRESS)
